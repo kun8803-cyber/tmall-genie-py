@@ -225,6 +225,9 @@ def extract_intent_and_slot(payload):
 
     token = str(root.get("token") or root.get("sessionId") or uuid.uuid4())
 
+    # 平台请求的 utterance 字段 = 用户说的整句话（最可靠）
+    utterance = str(root.get("utterance") or "")
+
     slots = root.get("slotEntities") or []
     if not slots and "slots" in root:
         slots = root["slots"]
@@ -247,6 +250,13 @@ def extract_intent_and_slot(payload):
                 user_text = s.get("originalValue") or s.get("value") or ""
                 if user_text:
                     break
+    if not user_text and utterance:
+        # 最终兜底：平台 utterance 字段（用户原话，含调用词）
+        user_text = utterance
+        # 去掉调用词前缀，如"电脑助手讲个笑话" -> "讲个笑话"
+        for wake in ("电脑助手",):
+            if user_text.strip().startswith(wake):
+                user_text = user_text.strip()[len(wake):].lstrip("，, 。 ")
 
     return str(intent), str(user_text), token
 
