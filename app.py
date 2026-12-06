@@ -60,6 +60,9 @@ SEARCH_PREFIX = re.compile(r"^\s*SEARCH\s*[:：]\s*(.+)$", re.I | re.S)
 _history = {}
 _history_lock = Lock()
 
+# ---------- 调试：记录最近收到的请求 ----------
+_last_requests = []
+
 
 def get_history(token):
     with _history_lock:
@@ -281,6 +284,12 @@ def health():
     return "ok", 200
 
 
+@app.route("/_last", methods=["GET"])
+def last_requests():
+    """调试用：查看最近收到的请求，定位平台回调格式"""
+    return jsonify(_last_requests[-10:])
+
+
 @app.route("/", methods=["GET", "POST"])
 @app.route("/genie", methods=["GET", "POST"])
 def genie():
@@ -289,6 +298,9 @@ def genie():
 
     raw = request.get_data(as_text=True)
     app.logger.info("genie request: %s", raw[:1000])
+    _last_requests.append(raw[:2000])
+    if len(_last_requests) > 30:
+        _last_requests.pop(0)
 
     try:
         payload = json.loads(raw)
