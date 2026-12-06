@@ -301,7 +301,9 @@ def genie():
     return build_reply(reply)
 
 
-# 域名归属校验文件（阿里平台会访问 https://你的域名/xxx.txt）
+# 域名归属校验文件
+# 平台实际拼接路径为 /aligenie/认证文件名.txt（不是根目录）
+@app.route("/aligenie/<path:filename>", methods=["GET"])
 @app.route("/<path:filename>", methods=["GET"])
 def static_file(filename):
     static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
